@@ -203,7 +203,7 @@ function checkAmbitions(state: GameState, house: House): void {
 }
 
 export function advanceOneMonth(prevState: GameState): GameState {
-  const state: GameState = structuredClone(prevState);
+  const state: GameState = JSON.parse(JSON.stringify(prevState));
   state.lastPauseReason = undefined;
   state.lastToast = undefined;
 

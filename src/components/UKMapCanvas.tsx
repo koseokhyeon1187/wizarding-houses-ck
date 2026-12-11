@@ -119,7 +119,6 @@ export const UKMapCanvas: React.FC = () => {
           height: '720px',
           transform: `translate(calc(-50% + ${transform.x}px), calc(-50% + ${transform.y}px)) scale(${transform.scale})`,
           transformOrigin: 'center center',
-          willChange: 'transform',
         }}
       >
         <img
@@ -131,7 +130,6 @@ export const UKMapCanvas: React.FC = () => {
             height: '100%',
             objectFit: 'cover',
             display: 'block',
-            filter: 'contrast(1.06) saturate(0.95)',
           }}
         />
 

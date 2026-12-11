@@ -30,7 +30,7 @@ import {
 } from './types';
 
 function clone(s: GameState): GameState {
-  const next: GameState = structuredClone(s);
+  const next: GameState = JSON.parse(JSON.stringify(s));
   next.lastToast = undefined;
   return next;
 }

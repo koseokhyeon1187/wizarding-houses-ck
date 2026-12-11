@@ -3,7 +3,7 @@
 해리포터 세계관(1991년 9월 시작)을 바탕으로 **정치(위즌가모트 50석 & 영국/해외 마법부)**, **사업(경영인 위임 · 다이애건/녹턴 앨리 100% 지분전 · 그린고트 은행)**, **크루세이더 킹즈(CK3) 스타일 가문-가족 & 소규모 전투**를 결합한 **단일 오프라인 가로 Android APK** 대전략 게임입니다.
 
 ## 설치 방법 (Android)
-1. **[WizardingHouses-v1.0.0.apk 바로 다운로드 (4.1MB)](https://github.com/koseokhyeon1187/wizarding-houses-ck/raw/main/releases/WizardingHouses-v1.0.0.apk)** 링크를 탭해 단일 APK 파일을 다운로드합니다.
+1. **[WizardingHouses-v1.0.1.apk 바로 다운로드 (3.9MB · 크래시/갤럭시360px 수정본)](https://github.com/koseokhyeon1187/wizarding-houses-ck/raw/main/releases/WizardingHouses-v1.0.1.apk)** 링크를 탭해 단일 APK 파일을 다운로드합니다.
 2. 안드로이드 기기에서 다운로드한 APK를 탭해 설치합니다. *(출처를 알 수 없는 앱 설치 허용 필요)*
 3. 별도 서버나 인터넷 연결 없이 오프라인 가로 전체화면으로 바로 플레이할 수 있습니다.
 

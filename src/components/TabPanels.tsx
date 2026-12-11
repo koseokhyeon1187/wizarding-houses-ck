@@ -125,7 +125,9 @@ export const TabPanels: React.FC = () => {
                   <div style={{ fontWeight: 800, color: 'var(--gold-bright)' }}>
                     {head?.name} <span className={`ck-badge ck-badge-${head?.tier}`}>{head?.tier}</span>
                   </div>
-                  <div style={{ fontSize: 10.5 }}>{head?.age}세 · 건강 {head?.health}</div>
+                  <div style={{ fontSize: 10.5 }}>
+                    {head?.age}세 · 상태 {head?.health === 'healthy' ? '건강' : head?.health === 'frail' ? '쇠약' : head?.health === 'critical' ? '위독' : '사망'}
+                  </div>
                 </div>
                 <div>
                   <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>지정 후계자</div>
@@ -221,7 +223,7 @@ export const TabPanels: React.FC = () => {
                 <>
                   <div className="ck-card">
                     <div style={{ fontWeight: 800, color: 'var(--gold-bright)', marginBottom: 4 }}>
-                      가문 진영 노선 (현재: {p.faction.toUpperCase()})
+                      가문 진영 노선 (현재: {p.faction === 'neutral' ? '중립 실리' : p.faction === 'order' ? '불사조 기사단' : p.faction === 'voldemort' ? '볼드모트 측' : '그린델왈드'})
                     </div>
                     <div style={{ fontSize: 10.5, color: 'var(--text-muted)', marginBottom: 6 }}>
                       가문 전통에 반하는 전향은 가주 영향력 51%+ (독재)에서만 강행 가능합니다.

@@ -5,7 +5,7 @@ import { House } from '../engine/types';
 
 export const UKMapCanvas: React.FC = () => {
   const { game, mapOverlayMode, setMapOverlayMode, openSubModal } = useGameStore();
-  const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1.12 });
+  const [transform, setTransform] = useState({ x: -35, y: -12, scale: 0.64 });
   const [londonPickerOpen, setLondonPickerOpen] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -17,7 +17,7 @@ export const UKMapCanvas: React.FC = () => {
   const houses = Object.values(game.houses).filter((h) => !h.isDestroyed);
   const majorHouses = houses.filter((h) => h.isMajor);
   const londonHouses = houses.filter((h) => h.clusterZone === 'london');
-  const isClustered = transform.scale < 1.4;
+  const isClustered = transform.scale < 1.05;
 
   const visibleHouses = useMemo(() => {
     if (!isClustered) return houses;
@@ -25,9 +25,9 @@ export const UKMapCanvas: React.FC = () => {
   }, [houses, isClustered]);
 
   const clampTransform = (x: number, y: number, scale: number) => {
-    const s = Math.max(0.95, Math.min(3.2, scale));
-    const maxPanX = 340 * s;
-    const maxPanY = 240 * s;
+    const s = Math.max(0.55, Math.min(2.8, scale));
+    const maxPanX = 360 * s;
+    const maxPanY = 260 * s;
     return {
       scale: s,
       x: Math.max(-maxPanX, Math.min(maxPanX, x)),
@@ -36,7 +36,8 @@ export const UKMapCanvas: React.FC = () => {
   };
 
   const handlePointerDown = (e: React.PointerEvent) => {
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    // Never hijack taps on interactive map buttons (house crests, London cluster, zoom controls)!
+    if ((e.target as HTMLElement).closest('button')) return;
     pointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (pointersRef.current.size === 1) {
@@ -61,8 +62,10 @@ export const UKMapCanvas: React.FC = () => {
     } else if (pointersRef.current.size === 1 && dragStartRef.current) {
       const dx = e.clientX - dragStartRef.current.x;
       const dy = e.clientY - dragStartRef.current.y;
-      if (Math.hypot(dx, dy) > 5) dragStartRef.current.moved = true;
-      setTransform((t) => clampTransform(dragStartRef.current!.tx + dx, dragStartRef.current!.ty + dy, t.scale));
+      if (Math.hypot(dx, dy) > 6) {
+        dragStartRef.current.moved = true;
+        setTransform((t) => clampTransform(dragStartRef.current!.tx + dx, dragStartRef.current!.ty + dy, t.scale));
+      }
     }
   };
 
@@ -73,7 +76,7 @@ export const UKMapCanvas: React.FC = () => {
   };
 
   const handleWheel = (e: React.WheelEvent) => {
-    const delta = e.deltaY < 0 ? 0.18 : -0.18;
+    const delta = e.deltaY < 0 ? 0.16 : -0.16;
     setTransform((t) => clampTransform(t.x, t.y, t.scale + delta));
   };
 
@@ -85,7 +88,7 @@ export const UKMapCanvas: React.FC = () => {
   };
 
   const zoomToLondon = () => {
-    setTransform(clampTransform(-140, -180, 1.9));
+    setTransform(clampTransform(-175, -185, 1.4));
     setLondonPickerOpen(false);
   };
 
@@ -434,7 +437,7 @@ export const UKMapCanvas: React.FC = () => {
         <button
           className="ck-btn"
           style={{ minHeight: 34, padding: '0 8px' }}
-          onClick={() => setTransform({ x: 0, y: 0, scale: 1.12 })}
+          onClick={() => setTransform({ x: -35, y: -12, scale: 0.64 })}
         >
           <RotateCcw size={13} />
         </button>

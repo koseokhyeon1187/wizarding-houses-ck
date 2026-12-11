@@ -91,11 +91,11 @@ export const ModalsOverlay: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          bottom: 58,
-          left: '50%',
+          bottom: 56,
+          left: '43%',
           transform: 'translateX(-50%)',
           zIndex: 55,
-          width: 'min(520px, 86vw)',
+          width: 'min(410px, 66vw)',
         }}
       >
         <div className="ck-panel" style={{ padding: '10px 14px' }}>

@@ -72,7 +72,7 @@ button {
 
 .ck-btn {
   min-height: 36px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 4px;
   font-weight: 700;
   font-size: calc(12px * var(--font-scale));
@@ -83,6 +83,8 @@ button {
   align-items: center;
   justify-content: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: transform 0.08s ease, filter 0.12s ease;
 }
 .ck-btn:active {
@@ -125,6 +127,7 @@ button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .ck-badge {
@@ -136,6 +139,7 @@ button {
   font-weight: 700;
   border: 1px solid rgba(228, 195, 123, 0.35);
   background: rgba(15, 20, 29, 0.85);
+  white-space: nowrap;
 }
 
 .ck-badge-S { background: #59268a; border-color: #e0b3ff; color: #fff; }
@@ -165,32 +169,37 @@ button {
   left: 0;
   right: 0;
   z-index: 30;
-  height: 48px;
-  padding: 4px max(10px, env(safe-area-inset-right)) 4px max(10px, env(safe-area-inset-left));
+  height: 46px;
+  padding: 3px max(8px, env(safe-area-inset-right)) 3px max(8px, env(safe-area-inset-left));
   background: linear-gradient(180deg, rgba(14, 18, 26, 0.96), rgba(14, 18, 26, 0.84));
   border-bottom: 1.5px solid var(--gold-mid);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.top-bar::-webkit-scrollbar {
+  display: none;
 }
 
 .left-dock {
   position: absolute;
-  top: 56px;
-  bottom: 10px;
-  left: max(8px, env(safe-area-inset-left));
+  top: 52px;
+  bottom: 8px;
+  left: max(6px, env(safe-area-inset-left));
   z-index: 25;
-  width: 68px;
+  width: 64px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   justify-content: center;
 }
 
 .dock-btn {
-  width: 64px;
-  min-height: 50px;
+  width: 60px;
+  min-height: 46px;
   border-radius: 6px;
   border: 1.5px solid rgba(197, 155, 75, 0.55);
   background: linear-gradient(180deg, rgba(25, 31, 44, 0.94), rgba(13, 17, 24, 0.95));
@@ -213,14 +222,14 @@ button {
 
 .right-news {
   position: absolute;
-  top: 56px;
-  right: max(8px, env(safe-area-inset-right));
+  top: 52px;
+  right: max(6px, env(safe-area-inset-right));
   z-index: 24;
-  width: 246px;
-  max-height: calc(100vh - 110px);
+  width: 214px;
+  max-height: calc(100vh - 104px);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
 }
 
 .split-modal-backdrop {

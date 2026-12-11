@@ -147,9 +147,10 @@ export const HouseSelectScreen: React.FC = () => {
             <ChevronLeft size={16} /> 타이틀
           </button>
           <div>
-            <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--gold-bright)' }}>
-              1991년 영국 마법 8대 명가 선택 (포터 가문 제외 · 16개 소수 가문 NPC)
+            <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--gold-bright)', whiteSpace: 'nowrap' }}>
+              1991 영국 8대 명가 선택
             </div>
+            <div style={{ fontSize: 10, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>포터 제외 · 16개 NPC 가문</div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

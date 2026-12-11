@@ -51,15 +51,15 @@ export const TopBarAndDock: React.FC = () => {
       {/* Ultra-slim 1-row CK3 Top Bar */}
       <div className="top-bar">
         {/* Left: House Crest & Date */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
           <button
             onClick={() => setActiveTab('house')}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 40 }}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, minHeight: 38, flexShrink: 0 }}
           >
-            <img src={p.crestPath} alt={p.name} className="crest-img" style={{ width: 32, height: 32 }} />
-            <div style={{ textAlign: 'left', lineHeight: 1.15 }}>
-              <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--gold-bright)' }}>{p.name}</div>
-              <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>
+            <img src={p.crestPath} alt={p.name} className="crest-img" style={{ width: 30, height: 30, flexShrink: 0 }} />
+            <div style={{ textAlign: 'left', lineHeight: 1.15, whiteSpace: 'nowrap' }}>
+              <div style={{ fontSize: 11.5, fontWeight: 800, color: 'var(--gold-bright)' }}>{p.name}</div>
+              <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>
                 {game.year}년 {game.month}월 {p.underground ? '· [지하항전]' : ''}
               </div>
             </div>
@@ -68,7 +68,7 @@ export const TopBarAndDock: React.FC = () => {
           {/* 1-tap Monthly Ledger */}
           <button
             className="ck-card"
-            style={{ padding: '3px 8px', display: 'flex', alignItems: 'center', gap: 6, minHeight: 36 }}
+            style={{ padding: '3px 7px', display: 'flex', alignItems: 'center', gap: 5, minHeight: 34, whiteSpace: 'nowrap', flexShrink: 0 }}
             onClick={() => openSubModal('ledger')}
             title="월간 수지 명세서 열기"
           >
@@ -180,7 +180,7 @@ export const TopBarAndDock: React.FC = () => {
       </div>
 
       {/* Collapsible Right Daily Prophet Breaking News Feed */}
-      <div className="right-news" style={{ width: newsCollapsed ? 48 : 246 }}>
+      <div className="right-news" style={{ width: newsCollapsed ? 44 : 214 }}>
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 4 }}>
           {!newsCollapsed && (
             <button className="ck-btn" style={{ minHeight: 32, padding: '0 8px', fontSize: 11 }} onClick={() => openSubModal('chronicle')}>

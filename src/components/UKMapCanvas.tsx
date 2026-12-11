@@ -58,13 +58,17 @@ export const UKMapCanvas: React.FC = () => {
       const pts = Array.from(pointersRef.current.values());
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
       const ratio = dist / Math.max(10, pinchStartRef.current.dist);
-      setTransform((t) => clampTransform(t.x, t.y, pinchStartRef.current!.scale * ratio));
+      const nextScale = pinchStartRef.current.scale * ratio;
+      setTransform((t) => clampTransform(t.x, t.y, nextScale));
     } else if (pointersRef.current.size === 1 && dragStartRef.current) {
-      const dx = e.clientX - dragStartRef.current.x;
-      const dy = e.clientY - dragStartRef.current.y;
+      const drag = dragStartRef.current;
+      const dx = e.clientX - drag.x;
+      const dy = e.clientY - drag.y;
       if (Math.hypot(dx, dy) > 6) {
-        dragStartRef.current.moved = true;
-        setTransform((t) => clampTransform(dragStartRef.current!.tx + dx, dragStartRef.current!.ty + dy, t.scale));
+        drag.moved = true;
+        const nextX = drag.tx + dx;
+        const nextY = drag.ty + dy;
+        setTransform((t) => clampTransform(nextX, nextY, t.scale));
       }
     }
   };

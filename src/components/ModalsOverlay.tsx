@@ -34,6 +34,7 @@ export const ModalsOverlay: React.FC = () => {
     selectedHouseId,
     glossaryKey,
     openSubModal,
+    openBattleWindow,
     closeTopLayer,
     saveSlot,
     loadSlot,
@@ -370,9 +371,18 @@ export const ModalsOverlay: React.FC = () => {
       ) : (
         game.battleReports.map((r) => (
           <div key={r.id} className="ck-card">
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
               <strong style={{ color: 'var(--gold-bright)' }}>{r.title}</strong>
-              <span className="ck-badge">{r.winner === 'attacker' ? `${r.attackerName} 승` : `${r.defenderName} 승`}</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                <span className="ck-badge">{r.winner === 'attacker' ? `${r.attackerName} 승` : `${r.defenderName} 승`}</span>
+                <button
+                  className="ck-btn ck-btn-gold"
+                  style={{ minHeight: 28, fontSize: 10.5, padding: '0 8px' }}
+                  onClick={() => openBattleWindow(r.id)}
+                >
+                  전투 창 보기
+                </button>
+              </div>
             </div>
             <div style={{ fontSize: 11.5, color: 'var(--text-muted)', margin: '4px 0' }}>
               전투력: {r.attackerPower} vs {r.defenderPower} · 약탈 {r.lootGold.toLocaleString()}G · Heat +{r.heatGained}

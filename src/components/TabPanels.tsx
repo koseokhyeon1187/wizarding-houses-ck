@@ -1,12 +1,9 @@
 import React, { useState } from 'react';
 import {
-  BUSINESS_SECTORS,
   FOREIGN_MINISTRIES,
   LEGACY_TRACKS,
 } from '../data/worldData';
 import {
-  calcAlleySharePrice,
-  getGringottsFeeRate,
   getHouseActiveAdults,
   getHouseCharacters,
   getHouseVassals,
@@ -14,7 +11,6 @@ import {
   getMaxGuardsForHouse,
 } from '../engine/helpers';
 import {
-  BusinessSectorId,
   CharacterTrait,
   EngagementRule,
   FactionId,
@@ -24,6 +20,9 @@ import {
   SuccessionLaw,
 } from '../engine/types';
 import { useGameStore } from '../store/gameStore';
+import { BalanceOfPowerWidget } from './BalanceOfPowerWidget';
+import { MinisterInteractionPanel } from './MinisterInteractionPanel';
+import { VictoriaBusinessPanel } from './VictoriaBusinessPanel';
 
 const TRAIT_LABELS: Partial<Record<CharacterTrait, string>> = {
   werewolf: '늑대인간(비밀)',
@@ -49,10 +48,8 @@ export const TabPanels: React.FC = () => {
   const { game, activeTab, setActiveTab, openGlossary, openSubModal } = store;
 
   const [houseSub, setHouseSub] = useState<'overview' | 'roster' | 'legacies'>('overview');
-  const [bizSub, setBizSub] = useState<'sectors' | 'alleys' | 'gringotts'>('sectors');
   const [polSub, setPolSub] = useState<'wizengamot' | 'diplomacy' | 'recruit'>('wizengamot');
   const [selectedCharId, setSelectedCharId] = useState<string | null>(null);
-  const [selectedAlley, setSelectedAlley] = useState<'diagon' | 'knockturn'>('diagon');
   const [raidTargetId, setRaidTargetId] = useState<string>('');
 
   if (!game || activeTab === 'none') return null;
@@ -90,33 +87,73 @@ export const TabPanels: React.FC = () => {
         {activeTab === 'house' && (
           <div className="modal-body-split">
             <div className="scroll-col">
-              {/* 100% Tripartite Power Bar */}
-              <div className="ck-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
-                  <span className="ck-term" onClick={() => openGlossary('autocracy')} style={{ fontWeight: 800, color: 'var(--gold-bright)' }}>
-                    가문 권력 구도 (합계 100%)
-                  </span>
-                  <span className="ck-badge" style={{ borderColor: p.powerHead > 50 ? '#ff8b94' : 'var(--gold-mid)' }}>
-                    {regent ? `섭정 체제 (${regent.name})` : p.powerHead > 50 ? '가주 독재 (51%+)' : p.powerHead >= 35 ? '합의 통치' : '허수아비 위기'}
-                  </span>
+              {/* HOI4 Italy-style Balance of Power (House Head Autocracy vs Council & Kin) */}
+              <BalanceOfPowerWidget
+                title="가문 힘의 균형 (가주 독재 ↔ 원로·가문 합의)"
+                leftTitle="가주 독재"
+                leftSubtitle={`가주 ${p.powerHead}%`}
+                rightTitle="원로·가문"
+                rightSubtitle={`원로 ${p.powerCouncil}%·가문 ${p.powerMembers}%`}
+                value={100 - p.powerHead * 2}
+                activeZoneLabel={
+                  regent
+                    ? `섭정 체제 (${regent.name})`
+                    : p.powerHead > 50
+                      ? '가주 독재 (51%+)'
+                      : p.powerHead >= 35
+                        ? '합의 통치 (35~50%)'
+                        : '허수아비 위기 (<35%)'
+                }
+                activeZoneEffect={
+                  p.powerHead > 50
+                    ? '진영 전향·강경 법안 단독 강행 가능 · 반대파 충성 압박 상승'
+                    : p.powerHead >= 35
+                      ? '가문 내부 안정 · 원로원 5인의 지지로 사업·정치 효율 유지'
+                      : '원로원이 주요 결정을 견제 · 권한 회복 또는 타협 시급!'
+                }
+                leftColor="#c9933b"
+                rightColor="#3b7899"
+                onTitleClick={() => openGlossary('autocracy')}
+                decisions={[
+                  {
+                    id: 'centralize_edict',
+                    label: '가주 칙령 선포',
+                    costText: '위신 8',
+                    direction: 'left',
+                    shiftText: '◀ +12%',
+                    onClick: () => store.shiftHouseBop('centralize_edict'),
+                  },
+                  {
+                    id: 'concede_council',
+                    label: '원로원 권한 양보',
+                    costText: '무료·충성+14',
+                    direction: 'right',
+                    shiftText: '+12% ▶',
+                    onClick: () => store.shiftHouseBop('concede_council'),
+                  },
+                  {
+                    id: 'purge_dissent',
+                    label: '원로 견제 공작',
+                    costText: '1,000G',
+                    direction: 'left',
+                    shiftText: '◀ +16%',
+                    onClick: () => store.shiftHouseBop('purge_dissent'),
+                  },
+                  {
+                    id: 'share_dividend',
+                    label: '가문원 특별 배당',
+                    costText: '900G·명성+20',
+                    direction: 'right',
+                    shiftText: '+8% ▶',
+                    onClick: () => store.shiftHouseBop('share_dividend'),
+                  },
+                ]}
+              />
+              {p.shortReignMonths > 0 && (
+                <div className="ck-card" style={{ padding: '4px 8px', fontSize: 10.5, color: '#ff9ea7', borderColor: '#f06b6b' }}>
+                  신임 가주 적응기 진행 중 ({p.shortReignMonths}개월 남음)
                 </div>
-                <div className="tri-bar">
-                  <div style={{ width: `${p.powerHead}%`, background: '#b88b36', textAlign: 'center', fontSize: 10, fontWeight: 800, lineHeight: '16px', color: '#111' }}>
-                    가주 {p.powerHead}%
-                  </div>
-                  <div style={{ width: `${p.powerCouncil}%`, background: '#3a5780', textAlign: 'center', fontSize: 10, fontWeight: 700, lineHeight: '16px' }}>
-                    원로 {p.powerCouncil}%
-                  </div>
-                  <div style={{ width: `${p.powerMembers}%`, background: '#2b5e46', textAlign: 'center', fontSize: 10, fontWeight: 700, lineHeight: '16px' }}>
-                    가문 {p.powerMembers}%
-                  </div>
-                </div>
-                {p.shortReignMonths > 0 && (
-                  <div style={{ fontSize: 10.5, color: '#ff9ea7', marginTop: 4 }}>
-                    신임 가주 적응기 진행 중 ({p.shortReignMonths}개월 남음)
-                  </div>
-                )}
-              </div>
+              )}
 
               {/* Head, Heir, House-Elves, Wolfsbane */}
               <div className="ck-card" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
@@ -370,184 +407,8 @@ export const TabPanels: React.FC = () => {
           </div>
         )}
 
-        {/* ===================== 2. BUSINESS / ALLEYS / GRINGOTTS TAB ===================== */}
-        {activeTab === 'business' && (
-          <div className="modal-body-split">
-            <div className="scroll-col">
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button className={`ck-btn ${bizSub === 'sectors' ? 'ck-btn-gold' : ''}`} onClick={() => setBizSub('sectors')}>사업 본부 ({p.businesses.length})</button>
-                <button className={`ck-btn ${bizSub === 'alleys' ? 'ck-btn-gold' : ''}`} onClick={() => setBizSub('alleys')}>앨리 지분전</button>
-                <button className={`ck-btn ${bizSub === 'gringotts' ? 'ck-btn-gold' : ''}`} onClick={() => setBizSub('gringotts')}>그린고트 은행</button>
-              </div>
-
-              {bizSub === 'sectors' && (
-                <>
-                  {p.businesses.map((biz) => {
-                    const exec = biz.executiveId ? game.characters[biz.executiveId] : undefined;
-                    const sec = BUSINESS_SECTORS[biz.sector];
-                    const nextCost = biz.level < 4 ? (sec.upgradeCost[biz.level as 1 | 2 | 3] ?? 0) : 0;
-                    return (
-                      <div key={biz.id} className="ck-card">
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <strong style={{ color: 'var(--gold-bright)' }}>{biz.name} (Lv.{biz.level})</strong>
-                          <span style={{ color: 'var(--text-good)', fontWeight: 700 }}>+{biz.monthlyProfit.toLocaleString()}G/월</span>
-                        </div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)', margin: '3px 0' }}>
-                          경영인: <b>{exec ? `${exec.name} (경영 ${exec.stats.business})` : '공석 (효율 -28%)'}</b> · 상태: {biz.status === 'damaged' ? `피해 복구 중(${biz.damagedMonths}m)` : '정상 가동'} · 자율 확장 <b>{biz.growthProgress}%</b>
-                        </div>
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 5 }}>
-                          {(['conservative', 'balanced', 'aggressive'] as const).map((m) => (
-                            <button
-                              key={m}
-                              className={`ck-btn ${biz.expansionMode === m ? 'ck-btn-gold' : ''}`}
-                              style={{ minHeight: 30, fontSize: 10.5 }}
-                              onClick={() => store.setBizDirective(biz.id, m, false)}
-                            >
-                              {m === 'aggressive' ? '공격 확장' : m === 'balanced' ? '균형' : '안정'}
-                            </button>
-                          ))}
-                          <button className="ck-btn" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => store.setBizDirective(biz.id, biz.expansionMode, true)}>
-                            증자 +1,000G (성장+28%)
-                          </button>
-                          {biz.level < 4 && biz.growthProgress >= 100 && (
-                            <button className="ck-btn ck-btn-emerald" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => store.upgradeBusiness(biz.id)}>
-                              Lv.{biz.level + 1} 승급 ({nextCost.toLocaleString()}G)
-                            </button>
-                          )}
-                          {!exec && (
-                            <button className="ck-btn" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => store.hireDeputy(biz.id)}>
-                              임시 대리인(300G)
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </>
-              )}
-
-              {bizSub === 'alleys' && (
-                <div className="ck-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button className={`ck-btn ${selectedAlley === 'diagon' ? 'ck-btn-gold' : ''}`} onClick={() => setSelectedAlley('diagon')}>
-                      다이애건 앨리 (내 지분 {game.alleys.diagon.shares[p.id] ?? 0}%)
-                    </button>
-                    <button className={`ck-btn ${selectedAlley === 'knockturn' ? 'ck-btn-crimson' : ''}`} onClick={() => setSelectedAlley('knockturn')}>
-                      녹턴 앨리 (내 지분 {game.alleys.knockturn.shares[p.id] ?? 0}%)
-                    </button>
-                  </div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                    <span className="ck-term" onClick={() => openGlossary('alleyShare')}>공정 DCF 가치(48~60개월 회수)</span> · 월 배당 풀 <b>{game.alleys[selectedAlley].monthlyPool.toLocaleString()}G</b> · 분기 매입 {game.alleys[selectedAlley].quarterlyBought}/10%
-                  </div>
-                  {Object.entries(game.alleys[selectedAlley].shares)
-                    .filter(([, pct]) => pct > 0)
-                    .sort((a, b) => b[1] - a[1])
-                    .map(([ownerId, pct]) => {
-                      const isMe = ownerId === p.id;
-                      const ownerName = ownerId === 'neutral' ? '중립 시장(그린고트 매물)' : game.houses[ownerId]?.name ?? ownerId;
-                      const price1 = calcAlleySharePrice(game.alleys[selectedAlley], p.id, 1, ownerId);
-                      return (
-                        <div key={ownerId} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '4px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                          <span style={{ fontSize: 11.5 }}>
-                            <b>{ownerName}</b> — <span style={{ color: 'var(--gold-bright)' }}>{pct}%</span>
-                          </span>
-                          {!isMe && (
-                            <div style={{ display: 'flex', gap: 4 }}>
-                              <button className="ck-btn ck-btn-gold" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => store.buyAlley(selectedAlley, ownerId, 1)}>
-                                1% 매입 ({price1.toLocaleString()}G)
-                              </button>
-                              {ownerId !== 'neutral' && pct >= 3 && (
-                                <button className="ck-btn ck-btn-crimson" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => store.seizeAlley(selectedAlley, ownerId)}>
-                                  강탈전
-                                </button>
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                </div>
-              )}
-
-              {bizSub === 'gringotts' && (
-                <div className="ck-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <strong style={{ color: 'var(--gold-bright)' }}>그린고트 마법사 은행</strong>
-                    <span className="ck-term ck-badge" onClick={() => openGlossary('goblinFavor')}>
-                      도깨비 우호도 {Math.round(p.goblinFavor)}/100 (출금 수수료 {(getGringottsFeeRate(game, p) * 100).toFixed(1)}%)
-                    </span>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
-                    <div className="ck-card">
-                      <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>저택 현금 (습격 시 약탈 위험)</div>
-                      <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--gold-bright)' }}>{p.manorCash.toLocaleString()}G</div>
-                    </div>
-                    <div className="ck-card" style={{ borderColor: '#6be09b' }}>
-                      <div style={{ fontSize: 10.5, color: '#8de4b3' }}>그린고트 금고 (100% 안전 · 동결 불가)</div>
-                      <div style={{ fontSize: 15, fontWeight: 800, color: '#8de4b3' }}>{p.gringottsVault.toLocaleString()}G</div>
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    <button className="ck-btn ck-btn-emerald" onClick={() => store.transferVault('deposit', 1000)}>+1,000G 예치</button>
-                    <button className="ck-btn ck-btn-emerald" onClick={() => store.transferVault('deposit', 3000)}>+3,000G 예치</button>
-                    <button className="ck-btn ck-btn-gold" onClick={() => store.transferVault('withdraw', 1000)}>-1,000G 인출</button>
-                    <button className="ck-btn ck-btn-gold" onClick={() => store.transferVault('withdraw', 3000)}>-3,000G 인출</button>
-                  </div>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    <button className="ck-btn" onClick={() => store.takeLoan('credit', 3000)}>신용 대출 3,000G</button>
-                    <button className="ck-btn" onClick={() => store.takeLoan('collateral', 6000)}>담보 대출 6,000G</button>
-                    <button className="ck-btn ck-btn-gold" onClick={store.reconcileGoblins}>도깨비 화해 (1,500G)</button>
-                    <button className="ck-btn ck-btn-gold" onClick={store.buyGoblinHeirloom}>도깨비 가보 매입 (우호70+·3,200G)</button>
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Right Pane: Open New Business Sector (6 sectors, NO Manor Wards) & Heirlooms */}
-            <div className="scroll-col">
-              <div className="ck-card">
-                <strong style={{ color: 'var(--gold-bright)', fontSize: 12.5 }}>신규 사업 본부 개설 (6대 산업 · 저택 보안 제외)</strong>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginTop: 6 }}>
-                  {(Object.keys(BUSINESS_SECTORS) as BusinessSectorId[]).map((sid) => {
-                    const sec = BUSINESS_SECTORS[sid];
-                    const owned = p.businesses.some((b) => b.sector === sid);
-                    return (
-                      <div key={sid} className="ck-card" style={{ padding: 6 }}>
-                        <div style={{ fontWeight: 700, fontSize: 11.5, color: 'var(--gold-bright)' }}>{sec.shortName}</div>
-                        <div style={{ fontSize: 10, color: 'var(--text-muted)', margin: '2px 0 4px' }}>
-                          시세 ×{game.world.marketMultipliers[sid].toFixed(2)} {sec.needsPermit ? '· 마법부 허가 필요' : ''}
-                        </div>
-                        <button
-                          className="ck-btn"
-                          style={{ width: '100%', minHeight: 30, fontSize: 10.5 }}
-                          disabled={owned}
-                          onClick={() => store.openBusiness(sid)}
-                        >
-                          {owned ? '운영 중' : `개설 (${sec.upgradeCost[0].toLocaleString()}G)`}
-                        </button>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="ck-card">
-                <strong style={{ color: 'var(--gold-bright)', fontSize: 12.5 }}>가문 가보 슬롯 ({p.heirlooms.length}/3) — 금고 안전 보관 vs 착용 버프</strong>
-                {p.heirlooms.map((hl) => (
-                  <div key={hl.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 11.5 }}>{hl.name} (+{hl.bonusValue} {hl.bonusStat})</div>
-                      <div style={{ fontSize: 10, color: 'var(--text-muted)' }}>{hl.location === 'vault' ? '그린고트 금고 (100% 안전)' : '가주 착용 중 (패배 시 약탈 위험)'}</div>
-                    </div>
-                    <button className="ck-btn" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => store.toggleHeirloom(hl.id)}>
-                      {hl.location === 'vault' ? '착용하기' : '금고 보관'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        {/* ===================== 2. VICTORIA 3 BUSINESS / ALLEYS / GRINGOTTS TAB ===================== */}
+        {activeTab === 'business' && <VictoriaBusinessPanel />}
 
         {/* ===================== 3. FORCES TAB ===================== */}
         {activeTab === 'forces' && (
@@ -633,11 +494,22 @@ export const TabPanels: React.FC = () => {
             {/* Right Pane: Defense Squad Preset, Engagement Rules, Quick Raid & Battle Reports */}
             <div className="scroll-col">
               <div className="ck-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <strong style={{ color: 'var(--gold-bright)' }}>기본 출격/방어 스쿼드 프리셋 & 교전 수칙</strong>
-                  <button className="ck-btn" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => openSubModal('battle_reports')}>
-                    전투 보고서 ({game.battleReports.length})
-                  </button>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    {game.battleReports.length > 0 && (
+                      <button
+                        className="ck-btn ck-btn-gold"
+                        style={{ minHeight: 30, fontSize: 10.5 }}
+                        onClick={() => store.openBattleWindow(game.battleReports[0].id)}
+                      >
+                        최근 전투 창
+                      </button>
+                    )}
+                    <button className="ck-btn" style={{ minHeight: 30, fontSize: 10.5 }} onClick={() => openSubModal('battle_reports')}>
+                      전투 보고서 ({game.battleReports.length})
+                    </button>
+                  </div>
                 </div>
                 <div style={{ display: 'flex', gap: 6, margin: '6px 0', flexWrap: 'wrap' }}>
                   {(['stun', 'standard', 'unforgivable'] as EngagementRule[]).map((r) => (
@@ -727,6 +599,54 @@ export const TabPanels: React.FC = () => {
         {activeTab === 'politics' && (
           <div className="modal-body-split">
             <div className="scroll-col">
+              {/* HOI4 Italy-style Political Faction Balance of Power */}
+              {(() => {
+                const pb = game.ministry.factions.purebloods;
+                const rf = game.ministry.factions.reformers;
+                const bu = game.ministry.factions.bureaucrats;
+                const polVal = (rf - pb) * 2;
+                return (
+                  <BalanceOfPowerWidget
+                    title="마법 의회 파벌 균형 (순혈 보수 ↔ 개혁·기사단)"
+                    leftTitle="순혈 보수파"
+                    leftSubtitle={`세력 ${pb}%`}
+                    rightTitle="개혁·기사단"
+                    rightSubtitle={`세력 ${rf}% · 관료 ${bu}%`}
+                    value={polVal}
+                    activeZoneLabel={
+                      pb >= rf + 10 ? '순혈 보수 우세' : rf >= pb + 10 ? '개혁 연대 우세' : '관료파 균형 유지'
+                    }
+                    activeZoneEffect={
+                      pb >= rf + 10
+                        ? '순혈 특권·녹턴 앨리·비인간 규제 법안 통과 확률 대폭 상승'
+                        : rf >= pb + 10
+                          ? '반어둠·오러 권한·늑대인간 보호·개혁 법안 찬성표 우세'
+                          : '중도 관료파가 캐스팅보트 행사 · 표 매수와 로비가 결정적!'
+                    }
+                    leftColor="#a8323e"
+                    rightColor="#2d7a5e"
+                    decisions={[
+                      {
+                        id: 'pol_pureblood',
+                        label: '순혈 보수 연대 후원',
+                        costText: '1,200G',
+                        direction: 'left',
+                        shiftText: '◀ 순혈+9%',
+                        onClick: () => store.shiftPoliticsBop('pureblood'),
+                      },
+                      {
+                        id: 'pol_reform',
+                        label: '개혁·기사단 연대 후원',
+                        costText: '1,200G',
+                        direction: 'right',
+                        shiftText: '개혁+9% ▶',
+                        onClick: () => store.shiftPoliticsBop('reform'),
+                      },
+                    ]}
+                  />
+                );
+              })()}
+
               <div style={{ display: 'flex', gap: 6 }}>
                 <button className={`ck-btn ${polSub === 'wizengamot' ? 'ck-btn-gold' : ''}`} onClick={() => setPolSub('wizengamot')}>위즌가모트 (50석)</button>
                 <button className={`ck-btn ${polSub === 'diplomacy' ? 'ck-btn-gold' : ''}`} onClick={() => setPolSub('diplomacy')}>가문 외교 · 언론</button>
@@ -889,17 +809,8 @@ export const TabPanels: React.FC = () => {
         {activeTab === 'ministry' && (
           <div className="modal-body-split">
             <div className="scroll-col">
-              <div className="ck-card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong style={{ color: 'var(--gold-bright)' }}>영국 마법부 장관: {game.ministry.ministerName}</strong>
-                  <span className="ck-badge">선거까지 {game.ministry.monthsToElection}개월</span>
-                </div>
-                <div style={{ marginTop: 6, fontSize: 11.5 }}>
-                  <span className="ck-term" onClick={() => openGlossary('incompetence')}>마법부 무능도: <b>{game.ministry.incompetence}%</b></span>{' '}
-                  ({game.ministry.incompetence >= 75 ? '꼭두각시 장악기' : game.ministry.incompetence >= 50 ? '부패·임페리우스 침투기' : game.ministry.incompetence >= 25 ? '퍼지 현실 부정기' : '정상 작동기'})
-                  {game.world.dementorsDefected && <span style={{ marginLeft: 6, color: '#ff8b94' }}>[디멘터 이탈!]</span>}
-                </div>
-              </div>
+              {/* CK3 Character Interaction Panel for the British Minister of Magic */}
+              <MinisterInteractionPanel />
 
               {/* Voldemort Resurrection & Horcrux Control */}
               <div className="ck-card" style={{ borderColor: game.world.voldemortResurrected ? '#f06b6b' : 'var(--gold-mid)' }}>

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { App as CapApp } from '@capacitor/app';
+import { BattleWindow } from './components/BattleWindow';
 import { ModalsOverlay } from './components/ModalsOverlay';
 import { TabPanels } from './components/TabPanels';
 import { HouseSelectScreen, TitleScreen } from './components/TitleAndSelect';
@@ -108,6 +109,7 @@ export const App: React.FC = () => {
             <TopBarAndDock />
             <TabPanels />
             <ModalsOverlay />
+            <BattleWindow />
           </div>
         )}
       </div>

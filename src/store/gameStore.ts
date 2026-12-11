@@ -39,6 +39,7 @@ interface UIStore {
   glossaryKey: string | null;
   newsCollapsed: boolean;
   mapOverlayMode: 'influence' | 'faction' | 'clean';
+  activeBattleReportId: string | null;
 
   // Navigation
   goToTitle: () => void;
@@ -52,6 +53,8 @@ interface UIStore {
   setActiveTab: (tab: ActiveTab) => void;
   openSubModal: (modal: SubModalType, houseId?: string | null) => void;
   openGlossary: (key: string) => void;
+  openBattleWindow: (reportId: string) => void;
+  closeBattleWindow: () => void;
   closeTopLayer: () => boolean; // returns true if closed something (for Android Back key!)
   toggleNewsCollapsed: () => void;
   setMapOverlayMode: (mode: 'influence' | 'faction' | 'clean') => void;
@@ -65,6 +68,9 @@ interface UIStore {
 
   // Game actions wrappers
   act: (updater: (s: GameState) => GameState) => void;
+  shiftHouseBop: (decision: 'centralize_edict' | 'purge_dissent' | 'concede_council' | 'share_dividend') => void;
+  shiftPoliticsBop: (side: 'pureblood' | 'reform') => void;
+  interactMinister: (action: 'send_gift' | 'suppress_heat' | 'lobby_dept' | 'impeach', deptId?: MinistryDeptId) => void;
   assignRole: (charId: string, role: RoleType, targetId?: string) => void;
   hireDeputy: (bizId: string) => void;
   switchFaction: (f: FactionId) => void;
@@ -130,25 +136,26 @@ export const useGameStore = create<UIStore>((set, get) => ({
   glossaryKey: null,
   newsCollapsed: false,
   mapOverlayMode: 'influence',
+  activeBattleReportId: null,
 
   goToTitle: () => {
     const g = get().game;
     if (g) actions.saveGameToSlot(g, 'autosave');
-    set({ screen: 'title', activeTab: 'none', subModal: null });
+    set({ screen: 'title', activeTab: 'none', subModal: null, activeBattleReportId: null });
   },
 
-  goToSelect: () => set({ screen: 'select', activeTab: 'none', subModal: null }),
+  goToSelect: () => set({ screen: 'select', activeTab: 'none', subModal: null, activeBattleReportId: null }),
 
   startNewGame: (houseId, difficulty, cheatEnabled) => {
     const fresh = createNewGameState(houseId, difficulty, cheatEnabled);
     actions.saveGameToSlot(fresh, 'autosave');
-    set({ screen: 'game', game: fresh, activeTab: 'none', subModal: null, selectedHouseId: null });
+    set({ screen: 'game', game: fresh, activeTab: 'none', subModal: null, selectedHouseId: null, activeBattleReportId: null });
   },
 
   loadSlot: (slot) => {
     const loaded = actions.loadGameFromSlot(slot);
     if (!loaded) return false;
-    set({ screen: 'game', game: loaded, activeTab: 'none', subModal: null });
+    set({ screen: 'game', game: loaded, activeTab: 'none', subModal: null, activeBattleReportId: null });
     return true;
   },
 
@@ -190,9 +197,15 @@ export const useGameStore = create<UIStore>((set, get) => ({
     set({ subModal: modal, selectedHouseId: houseId ?? get().selectedHouseId }),
 
   openGlossary: (key) => set({ subModal: 'glossary', glossaryKey: key }),
+  openBattleWindow: (reportId) => set({ activeBattleReportId: reportId, activeTab: 'none', subModal: null }),
+  closeBattleWindow: () => set({ activeBattleReportId: null }),
 
   closeTopLayer: () => {
     const st = get();
+    if (st.activeBattleReportId) {
+      set({ activeBattleReportId: null });
+      return true;
+    }
     if (st.subModal) {
       set({ subModal: null });
       return true;
@@ -235,32 +248,54 @@ export const useGameStore = create<UIStore>((set, get) => ({
   nextMonth: () => {
     const g = get().game;
     if (!g) return;
+    const prevTopBattleId = g.battleReports[0]?.id;
     actions.saveGameToSlot(g, 'undo');
     const next = advanceOneMonth(g);
     actions.saveGameToSlot(next, 'autosave');
-    set({ game: next });
+    const newBattleId = next.battleReports[0]?.id !== prevTopBattleId ? next.battleReports[0]?.id ?? null : null;
+    set((st) => ({
+      game: next,
+      activeBattleReportId: newBattleId ?? st.activeBattleReportId,
+      activeTab: newBattleId ? 'none' : st.activeTab,
+    }));
   },
 
   nextThreeMonths: () => {
     const g = get().game;
     if (!g) return;
+    const prevTopBattleId = g.battleReports[0]?.id;
     actions.saveGameToSlot(g, 'undo');
     const { state: next, monthsPassed } = advanceThreeMonths(g);
     if (monthsPassed < 3 && next.lastPauseReason) {
       next.lastToast = `[자동 일시정지 · ${monthsPassed}개월 경과] ${next.lastPauseReason}`;
     }
     actions.saveGameToSlot(next, 'autosave');
-    set({ game: next });
+    const newBattleId = next.battleReports[0]?.id !== prevTopBattleId ? next.battleReports[0]?.id ?? null : null;
+    set((st) => ({
+      game: next,
+      activeBattleReportId: newBattleId ?? st.activeBattleReportId,
+      activeTab: newBattleId ? 'none' : st.activeTab,
+    }));
   },
 
   act: (updater) => {
     const g = get().game;
     if (!g) return;
+    const prevTopBattleId = g.battleReports[0]?.id;
     const next = updater(g);
     actions.saveGameToSlot(next, 'autosave');
-    set({ game: next });
+    const newBattleId = next.battleReports[0]?.id !== prevTopBattleId ? next.battleReports[0]?.id ?? null : null;
+    set((st) => ({
+      game: next,
+      activeBattleReportId: newBattleId ?? st.activeBattleReportId,
+      activeTab: newBattleId ? 'none' : st.activeTab,
+      subModal: newBattleId ? null : st.subModal,
+    }));
   },
 
+  shiftHouseBop: (d) => get().act((s) => actions.shiftHouseBop(s, d)),
+  shiftPoliticsBop: (side) => get().act((s) => actions.shiftPoliticsBop(s, side)),
+  interactMinister: (a, d) => get().act((s) => actions.interactWithMinister(s, a, d)),
   assignRole: (c, r, t) => get().act((s) => actions.assignCharacterRole(s, c, r, t)),
   hireDeputy: (b) => get().act((s) => actions.hireTemporaryDeputy(s, b)),
   switchFaction: (f) => get().act((s) => actions.switchHouseFaction(s, f)),

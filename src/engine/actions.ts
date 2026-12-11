@@ -1493,6 +1493,151 @@ export function applyCheat(
 }
 
 // ============================================================
+// 6.5 HOI4 BALANCE OF POWER & CK3 MINISTER INTERACTIONS
+// ============================================================
+
+export function shiftHouseBop(
+  prev: GameState,
+  decision: 'centralize_edict' | 'purge_dissent' | 'concede_council' | 'share_dividend'
+): GameState {
+  const s = clone(prev);
+  const p = s.houses[s.playerHouseId];
+  if (decision === 'centralize_edict') {
+    if (p.prestige < 8) return toast(s, '가주 칙령 선포에는 위신 8이 필요합니다.');
+    p.prestige -= 8;
+    p.powerHead = Math.min(90, p.powerHead + 12);
+    syncHouseCouncilAndPower(s, p);
+    return toast(s, '[힘의 균형] 가주 칙령 선포! 가주 권력 ◀ +12%');
+  }
+  if (decision === 'purge_dissent') {
+    if (p.manorCash < 1000) return toast(s, '원로 견제 공작 자금(1,000G)이 부족합니다.');
+    p.manorCash -= 1000;
+    p.powerHead = Math.min(90, p.powerHead + 16);
+    for (const cid of p.councilIds) {
+      if (s.characters[cid]) s.characters[cid].loyalty = Math.max(-100, s.characters[cid].loyalty - 8);
+    }
+    syncHouseCouncilAndPower(s, p);
+    return toast(s, '[힘의 균형] 원로원 견제 공작! 가주 권력 ◀ +16% (원로 충성 -8)');
+  }
+  if (decision === 'concede_council') {
+    p.powerHead = Math.max(15, p.powerHead - 12);
+    p.standing = Math.min(100, p.standing + 6);
+    for (const cid of p.councilIds) {
+      if (s.characters[cid]) {
+        s.characters[cid].loyalty = Math.min(100, s.characters[cid].loyalty + 14);
+        s.characters[cid].loyaltyReasons = [...s.characters[cid].loyaltyReasons.slice(-4), { label: '원로원 권한 양보', delta: 14 }];
+      }
+    }
+    syncHouseCouncilAndPower(s, p);
+    return toast(s, '[힘의 균형] 원로원에 권한 양보 ▶ 원로 충성 +14 · 여론 +6');
+  }
+  if (p.manorCash < 900) return toast(s, '가문 배당 공유 자금(900G)이 부족합니다.');
+  p.manorCash -= 900;
+  p.powerHead = Math.max(15, p.powerHead - 8);
+  p.renown += 20;
+  for (const ch of getHouseActiveAdults(s, p.id)) {
+    ch.loyalty = Math.min(100, ch.loyalty + 10);
+  }
+  syncHouseCouncilAndPower(s, p);
+  return toast(s, '[힘의 균형] 가문원 특별 배당 ▶ 가족 충성 +10 · 가문 명성 +20');
+}
+
+export function shiftPoliticsBop(prev: GameState, side: 'pureblood' | 'reform'): GameState {
+  const s = clone(prev);
+  const p = s.houses[s.playerHouseId];
+  if (p.manorCash < 1200) return toast(s, '의회 파벌 결집 로비 자금(1,200G)이 부족합니다.');
+  p.manorCash -= 1200;
+  if (side === 'pureblood') {
+    s.ministry.factions.purebloods = Math.min(75, s.ministry.factions.purebloods + 9);
+    s.ministry.factions.reformers = Math.max(10, s.ministry.factions.reformers - 6);
+    s.ministry.factions.bureaucrats = Math.max(10, 100 - s.ministry.factions.purebloods - s.ministry.factions.reformers);
+    p.prestige = Math.min(100, p.prestige + 4);
+    return toast(s, '[의회 균형] 순혈 보수 연대 후원 ◀ 순혈파 세력 +9%');
+  }
+  s.ministry.factions.reformers = Math.min(75, s.ministry.factions.reformers + 9);
+  s.ministry.factions.purebloods = Math.max(10, s.ministry.factions.purebloods - 6);
+  s.ministry.factions.bureaucrats = Math.max(10, 100 - s.ministry.factions.purebloods - s.ministry.factions.reformers);
+  p.standing = Math.min(100, p.standing + 5);
+  return toast(s, '[의회 균형] 개혁·기사단 연대 후원 ▶ 개혁파 세력 +9%');
+}
+
+export function interactWithMinister(
+  prev: GameState,
+  action: 'send_gift' | 'suppress_heat' | 'lobby_dept' | 'impeach',
+  deptId?: MinistryDeptId
+): GameState {
+  const s = clone(prev);
+  const p = s.houses[s.playerHouseId];
+  const malfoyDisc = p.id === 'malfoy' ? 0.75 : 1.0;
+
+  if (action === 'send_gift') {
+    const cost = Math.round(1800 * malfoyDisc);
+    if (p.manorCash < cost) return toast(s, `장관 선물 갈레온(${cost.toLocaleString()}G)이 부족합니다.`);
+    p.manorCash -= cost;
+    for (const d of Object.values(s.ministry.departments)) {
+      d.fudgePushback = Math.max(5, d.fudgePushback - 10);
+    }
+    p.prestige = Math.min(100, p.prestige + 4);
+    return toast(s, `${s.ministry.ministerName} 장관에게 ${cost.toLocaleString()}G 후원 전달! 전 부서 파벌 견제 -10`);
+  }
+
+  if (action === 'suppress_heat') {
+    const cost = Math.round(1600 * malfoyDisc);
+    if (p.manorCash < cost) return toast(s, `수사 무마 뇌물(${cost.toLocaleString()}G)이 부족합니다.`);
+    p.manorCash -= cost;
+    p.heat = Math.max(0, p.heat - 22);
+    return toast(s, `장관 직권으로 오러국 감찰 무마! Heat -22 즉시 경감`);
+  }
+
+  if (action === 'lobby_dept') {
+    const target = deptId ?? 'treasury';
+    const cost = Math.round(2000 * malfoyDisc);
+    if (p.manorCash < cost) return toast(s, `인사 청탁 자금(${cost.toLocaleString()}G)이 부족합니다.`);
+    p.manorCash -= cost;
+    const dept = s.ministry.departments[target];
+    dept.influenceByHouse[p.id] = Math.min(100, (dept.influenceByHouse[p.id] ?? 0) + 20);
+    dept.fudgePushback = Math.max(5, dept.fudgePushback - 8);
+    return toast(s, `장관 인사 청탁 성사! ${dept.shortName} 영향력 +20%`);
+  }
+
+  // Impeach current Minister (CK3 Acceptance Score check!)
+  if (s.ministry.ministerHouseId === p.id) return toast(s, '아군 가문원 장관은 탄핵할 수 없습니다.');
+  const cost = Math.round(2500 * malfoyDisc);
+  if (p.manorCash < cost) return toast(s, `불신임 탄핵 공작 자금(${cost.toLocaleString()}G)이 부족합니다.`);
+  p.manorCash -= cost;
+
+  const score =
+    p.seats * 8 +
+    Math.round(p.standing * 0.45) +
+    Math.round(s.ministry.incompetence * 0.7) +
+    (s.world.ritaBlackmailed ? 18 : 0) -
+    75;
+
+  if (score >= 0) {
+    const star =
+      getHouseActiveAdults(s, p.id).sort((a, b) => b.stats.politics - a.stats.politics)[0] ??
+      s.characters[p.headId];
+    const oldName = s.ministry.ministerName;
+    s.ministry.ministerName = star.name;
+    s.ministry.ministerHouseId = p.id;
+    s.ministry.ministerFaction = 'player';
+    s.ministry.monthsToElection = 48;
+    s.ministry.incompetence = Math.max(10, s.ministry.incompetence - 15);
+    p.prestige = Math.min(100, p.prestige + 18);
+    addNews(
+      s,
+      `[긴급 탄핵 가결!] ${oldName} 장관 실각 — ${star.name}(${p.name}) 신임 장관 취임!`,
+      `위즌가모트 불신임안 통과(수락 점수 +${score})로 마법부 정권이 교체되었습니다!`,
+      'breaking'
+    );
+    return toast(s, `탄핵 성공 (+${score})! ${star.name} 신임 마법부 장관 취임!`);
+  }
+  p.heat = Math.min(100, p.heat + 12);
+  addNews(s, `[탄핵 부결] ${s.ministry.ministerName} 장관 불신임안 부결`, `${p.name}의 탄핵 시도가 실패해 장관 파벌의 경계가 커졌습니다.`, 'politics');
+  return toast(s, `탄핵 부결 (점수 ${score}) — 무능도 상승·여론·의석 확보 후 재시도하십시오.`);
+}
+
+// ============================================================
 // 7. SAVE / LOAD / JSON BACKUP / SCHEMA MIGRATION
 // ============================================================
 
